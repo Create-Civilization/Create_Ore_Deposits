@@ -1,6 +1,7 @@
 package com.createcivilization.create_ore_deposits.registry.block.entries.deposit_drill
 
 import com.createcivilization.create_ore_deposits.config.Config
+import com.createcivilization.create_ore_deposits.mode.WorldDepositMode
 import com.createcivilization.create_ore_deposits.registry.datamap.CreateOreDepositsDataMaps.COOLING_FACTOR_DATA
 import com.createcivilization.create_ore_deposits.registry.datamap.CreateOreDepositsDataMaps.DEPOSIT_DATA
 import com.createcivilization.create_ore_deposits.registry.datamap.CreateOreDepositsDataMaps.LUBRICANT_FACTOR_DATA
@@ -33,11 +34,14 @@ import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.sounds.SoundSource
 import net.minecraft.util.Mth
+import net.minecraft.util.RandomSource
 import net.minecraft.world.MenuProvider
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
+import net.minecraft.world.item.enchantment.Enchantments
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -53,10 +57,11 @@ import net.neoforged.neoforge.items.ItemStackHandler
 
 import java.util.ArrayList
 import java.util.HashSet
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val MIN_LERP = 0.5
+private const val MAX_INFINITE_INTERVAL = 1_000_000
+private const val MIN_RATE_MULTIPLIER = 0.000001f
 
 // all the drill states. no GUI, everything shows up on the goggles instead.
 enum class DrillState {
@@ -90,7 +95,10 @@ class DepositDrillBlockEntity(
 	// fractional tip wear, lets mild overheating eat the tip slowly instead of in big jumps
 	private var tipWearAccumulator: Float = 0f
 
-	private var depositQueue: ArrayDeque<BlockPos> = ArrayDeque()
+	private var upgradeLevel: Int = 0
+	private var infiniteMode: Boolean = false
+
+	private val depositQueue: ArrayDeque<BlockPos> = ArrayDeque()
 	private val depositQueueSet: MutableSet<BlockPos> = HashSet(256)
 	private val bfsVisited: MutableSet<BlockPos> = HashSet(256)
 	private val bfsPositions: MutableList<BlockPos> = ArrayList(256)
@@ -102,6 +110,15 @@ class DepositDrillBlockEntity(
 		}
 	}
 	private val drillTipHandler = ItemStackHandler()
+
+// payment slot for the upgrade button. diamonds only.
+	private val upgradeInputHandler = object : ItemStackHandler(1) {
+		override fun onContentsChanged(slot: Int) {
+			notifyUpdate()
+		}
+
+		override fun isItemValid(slot: Int, stack: ItemStack): Boolean = stack.`is`(Items.DIAMOND)//change here if you want to use something else
+	}
 
 	private val lubricantHandler = FluidHandler(
 		1000,
@@ -191,6 +208,9 @@ class DepositDrillBlockEntity(
 		if (level.isClientSide) return
 		if (!canMine()) return
 
+		// infinite deposits never deplete, so the attempt pool, progress bar and vein walk are skipped
+		val infinite: Boolean = WorldDepositMode.isInfinite()
+
 		val tipPos = getDrillTipPos()
 		val tipState = level.getBlockState(tipPos)
 
@@ -220,7 +240,7 @@ class DepositDrillBlockEntity(
 			return
 		}
 
-		if (remainingAttempts <= 0) return
+		if (!infinite && remainingAttempts <= 0) return
 
 		drillTickCounter++
 
@@ -235,13 +255,15 @@ class DepositDrillBlockEntity(
 				return
 			}
 
-			remainingAttempts--
+			if (!infinite) remainingAttempts--
 
 			val serverLevel: ServerLevel = level as ServerLevel
 			val tipStack: ItemStack = drillTipHandler.getStackInSlot(0)
 			for (stack in getSimulatedDrops(blockState, serverLevel, targetPos, tipStack)) {
 				insertOutput(stack)
 			}
+
+			if (infinite) return
 
 			updateDestroyProgress(targetPos)
 
@@ -323,7 +345,19 @@ class DepositDrillBlockEntity(
 		interval = (interval * (1f + getOverheatFactor() * cfg.overheatSlowdown)).toInt()
 		// a worn tip bites worse too, so the closer it is to breaking the slower it cuts
 		interval = (interval * (1f + getTipWearFraction() * cfg.wornTipSlowdown)).toInt()
-		return interval.coerceIn(cfg.minInterval, cfg.maxInterval)
+
+		if (!WorldDepositMode.isInfinite()) return interval.coerceIn(cfg.minInterval, cfg.maxInterval)
+
+		val rate: Float = (getInfiniteRateMultiplier() * Config.SERVER.DEPOSIT_MODE.rateMultiplierForLevel(upgradeLevel))
+			.coerceAtLeast(MIN_RATE_MULTIPLIER)
+
+		return (interval / rate).roundToInt().coerceIn(cfg.minInterval, MAX_INFINITE_INTERVAL)
+	}
+
+	fun getInfiniteRateMultiplier(): Float {
+		val state: BlockState = getTargetBlockState() ?: return 1f
+		if (!isDeposit(state)) return 1f
+		return Config.SERVER.ORE_VEINS.byBlock(state.block).infiniteRateMultiplier
 	}
 
 	fun getSimulatedDrops(
@@ -332,7 +366,32 @@ class DepositDrillBlockEntity(
 		pos: BlockPos,
 		tip: ItemStack
 	): List<ItemStack> {
-		return Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), null, tip)
+		val drops: MutableList<ItemStack> = Block.getDrops(state, serverLevel, pos, serverLevel.getBlockEntity(pos), null, tip)
+		if (drops.isEmpty()) return drops
+
+		// Fortune hits the count, not the loot roll, so it can't make an ore much richer by accident:
+		//   I    50% chance of count + 1
+		//   II   25% chance of count + 2
+		//   III  50% chance of count + 2
+		val fortune: Int = getFortuneLevel(serverLevel, tip)
+		if (fortune <= 0) return drops
+
+		val random = serverLevel.random
+		return drops.map { stack ->
+			val bonus: Int = rollFortuneBonus(random, fortune)
+			if (bonus <= 0) stack else stack.copy().apply { grow(bonus) }
+		}
+	}
+
+	private fun getFortuneLevel(serverLevel: ServerLevel, tip: ItemStack): Int {
+		if (tip.isEmpty) return 0
+		return tip.getEnchantmentLevel(serverLevel.registryAccess().holderOrThrow(Enchantments.FORTUNE))
+	}
+
+	private fun rollFortuneBonus(random: RandomSource, fortune: Int): Int = when (fortune) {
+		1 -> if (random.nextFloat() < 0.5f) 1 else 0
+		2 -> if (random.nextFloat() < 0.25f) 2 else 0
+		else -> if (random.nextFloat() < 0.5f) 2 else 0
 	}
 
 	override fun onBlockBroken(stateToBreak: BlockState) {
@@ -503,6 +562,15 @@ class DepositDrillBlockEntity(
 	fun getDrillTipPos(): BlockPos = blockPos.offset(0, -lerpedOffset.value.toInt() - 1, 0)
 
 	private fun buildDepositQueue(level: Level, startPos: BlockPos) {
+		// infinite deposits are single blocks, skipping the BFS
+		if (WorldDepositMode.isInfinite()) {
+			depositQueue.clear()
+			depositQueueSet.clear()
+			depositQueue.addLast(startPos)
+			depositQueueSet.add(startPos)
+			return
+		}
+
 		bfsVisited.clear()
 		bfsPositions.clear()
 		bfsQueue.clear()
@@ -620,6 +688,8 @@ class DepositDrillBlockEntity(
 		drillOffset = nbt.getFloat("DrillOffset")
 		temperature = nbt.getFloat("Temperature")
 		displayTemperature = nbt.getFloat("DisplayTemperature")
+		upgradeLevel = nbt.getInt("UpgradeLevel")
+		infiniteMode = nbt.getBoolean("InfiniteMode")
 
 		if (nbt.contains("LastBlock")) {
 			lastBlock = BuiltInRegistries.BLOCK.get(NBTHelper.readResourceLocation(nbt, "LastBlock"))
@@ -631,6 +701,7 @@ class DepositDrillBlockEntity(
 
 		itemHandler.deserializeNBT(registries, nbt.getCompound("ItemHandler"))
 		drillTipHandler.deserializeNBT(registries, nbt.getCompound("DrillTipHandler"))
+		upgradeInputHandler.deserializeNBT(registries, nbt.getCompound("UpgradeInput"))
 		lubricantHandler.deserializeNBT(registries, nbt.getCompound("Lubricant"))
 		coolantHandler.deserializeNBT(registries, nbt.getCompound("Coolant"))
 
@@ -646,6 +717,8 @@ class DepositDrillBlockEntity(
 		nbt.putFloat("DrillOffset", drillOffset)
 		nbt.putFloat("Temperature", temperature)
 		nbt.putFloat("DisplayTemperature", displayTemperature)
+		nbt.putInt("UpgradeLevel", upgradeLevel)
+		nbt.putBoolean("InfiniteMode", WorldDepositMode.isInfinite())
 
 		lastBlock?.let {
 			NBTHelper.writeResourceLocation(nbt, "LastBlock", BuiltInRegistries.BLOCK.getKey(it))
@@ -657,6 +730,7 @@ class DepositDrillBlockEntity(
 
 		nbt.put("ItemHandler", itemHandler.serializeNBT(registries))
 		nbt.put("DrillTipHandler", drillTipHandler.serializeNBT(registries))
+		nbt.put("UpgradeInput", upgradeInputHandler.serializeNBT(registries))
 		nbt.put("Lubricant", lubricantHandler.serializeNBT(registries))
 		nbt.put("Coolant", coolantHandler.serializeNBT(registries))
 
@@ -704,17 +778,13 @@ class DepositDrillBlockEntity(
 			if (tipStack.maxDamage > 0) {
 				val currentDurability: Int = tipStack.maxDamage - tipStack.damageValue
 				val percentage: Int = (currentDurability * 100) / tipStack.maxDamage
-				// short bar, and the tip/durability/disposable bits get their own lines. all on
-				// one line this ran way past the edge of the screen
+
 				val tipBar: String = TooltipHelper.makeProgressBar(10, (percentage / 10).coerceIn(0, 10))
 				translate("tooltip.drill.tip.line", Component.translatable(tipStack.item.descriptionId))
 					.style(ChatFormatting.GREEN)
 					.forGoggles(tooltip)
 				translate("tooltip.drill.tip.durability", currentDurability, tipStack.maxDamage, percentage, tipBar)
 					.style(ChatFormatting.GREEN)
-					.forGoggles(tooltip)
-				translate("tooltip.drill.tip.disposable")
-					.style(ChatFormatting.DARK_GRAY)
 					.forGoggles(tooltip)
 
 				// only bother mentioning the slowdown once the tip is actually worn
@@ -741,10 +811,19 @@ class DepositDrillBlockEntity(
 			coolantHandler, getCoolingFactor() * getCoolantFill()
 		)
 
-		// stress and output count, no comparator output
-		translate("tooltip.drill.stress", (calculateStressApplied() * abs(speed)).toInt(), speed.toInt())
-			.style(ChatFormatting.GRAY)
-			.forGoggles(tooltip)
+
+		if (WorldDepositMode.isInfinite()) {
+			val maxLevel: Int = Config.SERVER.DEPOSIT_MODE.maxDrillLevel
+			translate(
+				if (isMaxUpgradeLevel()) "tooltip.drill.upgrade.max" else "tooltip.drill.upgrade.level",
+				upgradeLevel,
+				maxLevel
+			)
+				.style(ChatFormatting.GOLD)
+				.forGoggles(tooltip)
+		}
+
+		// output count, no comparator output
 		translate("tooltip.drill.output", getOutputCount(), itemHandler.slots * 64)
 			.style(ChatFormatting.GRAY)
 			.forGoggles(tooltip)
@@ -884,6 +963,48 @@ class DepositDrillBlockEntity(
 
 	fun getDrillTipItemHandler(): IItemHandler = drillTipHandler
 
+	fun getUpgradeInputHandler(): IItemHandler = upgradeInputHandler
+
+	fun getUpgradeLevel(): Int = upgradeLevel
+
+	// true while the world this drill lives in is in infinite mode
+	fun isInfiniteMode(): Boolean = infiniteMode
+
+	fun isMaxUpgradeLevel(): Boolean = upgradeLevel >= Config.SERVER.DEPOSIT_MODE.maxDrillLevel
+
+	// the price of the NEXT level, 0 once there is nothing left to buy
+	fun getNextUpgradeCost(): Int =
+		if (isMaxUpgradeLevel()) 0 else Config.SERVER.DEPOSIT_MODE.upgradeCostForLevel(upgradeLevel)
+
+	fun getCurrentRateMultiplier(): Float = Config.SERVER.DEPOSIT_MODE.rateMultiplierForLevel(upgradeLevel)
+
+	// validated end to end on the server. The client only ever asks; this is where a level changes.
+	fun tryUpgrade(player: Player): Boolean {
+		val level = this.level as? ServerLevel ?: return false
+		if (!WorldDepositMode.isInfinite()) return false
+		if (isMaxUpgradeLevel()) return false
+
+		val cost: Int = getNextUpgradeCost()
+		if (cost <= 0) return false
+
+		// paid from the slot next to the button, exactly `cost` diamonds
+		val payment: ItemStack = upgradeInputHandler.getStackInSlot(0)
+		if (payment.isEmpty || !payment.`is`(Items.DIAMOND) || payment.count < cost) return false
+		upgradeInputHandler.extractItem(0, cost, false)
+
+		upgradeLevel++
+		notifyUpdate()
+		level.playSound(
+			null,
+			worldPosition,
+			SoundEvents.ANVIL_USE,
+			SoundSource.BLOCKS,
+			0.8f,
+			1.2f
+		)
+		return true
+	}
+
 	fun getFluidHandler(dir: Direction): FluidHandler? = when {
 		dir.axis == Direction.Axis.Y && dir.axisDirection == Direction.AxisDirection.POSITIVE -> lubricantHandler
 		dir == blockState.getValue(BlockStateProperties.HORIZONTAL_FACING).opposite -> coolantHandler
@@ -894,5 +1015,5 @@ class DepositDrillBlockEntity(
 		Component.translatable("block.create_ore_deposits.deposit_drill")
 
 	override fun createMenu(windowId: Int, inventory: Inventory, player: Player): AbstractContainerMenu =
-		DepositDrillMenu.server(windowId, inventory, worldPosition, itemHandler)
+		DepositDrillMenu.server(windowId, inventory, worldPosition, itemHandler, upgradeInputHandler)
 }

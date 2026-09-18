@@ -2,6 +2,8 @@
 package com.createcivilization.create_ore_deposits
 
 import com.createcivilization.create_ore_deposits.config.Config
+import com.createcivilization.create_ore_deposits.mode.DepositModeLock
+import com.createcivilization.create_ore_deposits.network.CreateOreDepositsNetwork
 import com.createcivilization.create_ore_deposits.registry.block.CreateOreDepositsBlockEntities
 import com.createcivilization.create_ore_deposits.registry.block.entries.deposit_drill.DepositDrillMenus
 import com.createcivilization.create_ore_deposits.registry.block.CreateOreDepositsBlocks
@@ -20,12 +22,15 @@ import com.simibubi.create.foundation.item.KineticStats
 import com.simibubi.create.foundation.item.TooltipModifier
 import net.createmod.catnip.lang.FontHelper
 
+import net.minecraft.server.level.ServerPlayer
 import net.neoforged.bus.api.SubscribeEvent
 import net.neoforged.fml.ModContainer
 import net.neoforged.fml.common.Mod
 import net.neoforged.fml.config.ModConfig
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent
+import net.neoforged.neoforge.event.entity.player.PlayerEvent
 import net.neoforged.neoforge.event.server.ServerStartingEvent
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent
 
 import thedarkcolour.kotlinforforge.neoforge.forge.FORGE_BUS
@@ -48,6 +53,7 @@ data object CreateOreDeposits {
 	init {
 		MOD_BUS.addListener(this::commonSetup)
 		MOD_BUS.addListener(this::registerDataMapTypes)
+		MOD_BUS.addListener(this::registerPayloads)
 
 		val container: ModContainer = LOADING_CONTEXT.activeContainer!!
 		container.registerConfig(ModConfig.Type.SERVER, Config.serverSpec)
@@ -57,6 +63,7 @@ data object CreateOreDeposits {
 		CreateOreDepositsPlacementModifiers.register(MOD_BUS)
 
 		FORGE_BUS.register(this)
+		FORGE_BUS.register(DepositModeLock)
 		CreateOreDepositsItems
 		CreateOreDepositsBlocks
 		CreateOreDepositsBlockEntities
@@ -72,6 +79,10 @@ data object CreateOreDeposits {
 		// Some common setup code
 	}
 
+	private fun registerPayloads(event: RegisterPayloadHandlersEvent) {
+		CreateOreDepositsNetwork.register(event)
+	}
+
 	private fun registerDataMapTypes(event: RegisterDataMapTypesEvent) {
 		event.register(CreateOreDepositsDataMaps.DEPOSIT_DATA)
 		event.register(CreateOreDepositsDataMaps.COOLING_FACTOR_DATA)
@@ -84,6 +95,13 @@ data object CreateOreDeposits {
 		logI("Starting server...")
 
 		logI("Server started successfully.")
+	}
+
+	// a joining client needs the world's mode
+	@SubscribeEvent
+	fun onPlayerLoggedIn(event: PlayerEvent.PlayerLoggedInEvent) {
+		val player = event.entity as? ServerPlayer ?: return
+		CreateOreDepositsNetwork.sendDepositMode(player)
 	}
 
 	const val MOD_ID: String = "create_ore_deposits"

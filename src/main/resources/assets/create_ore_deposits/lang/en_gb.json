@@ -135,6 +135,18 @@
 	"create_ore_deposits.tooltip.fluid.tier.coolant": "Coolant Tier %1$s",
 	"create_ore_deposits.tooltip.fluid.tier.lubricant": "Lubricant Tier %1$s",
 
+	"create_ore_deposits.deposit_mode.finite": "Finite Deposits",
+	"create_ore_deposits.deposit_mode.finite.info": "Veins are finite. Deposits generate as layered blobs and run dry as you drill them out.",
+	"create_ore_deposits.deposit_mode.infinite": "Infinite Deposits",
+	"create_ore_deposits.deposit_mode.infinite.info": "Every deposit is a single endless block, and the drill gains an upgrade system.",
+	"create_ore_deposits.gui.drill.upgrade": "Upgrade",
+	"create_ore_deposits.gui.drill.level": "Level %1$s",
+	"create_ore_deposits.gui.drill.price": "%1$s Diamonds",
+	"create_ore_deposits.gui.drill.price.maxed": "Max level",
+	"create_ore_deposits.gui.world_creation.deposit_mode": "Deposit Mode",
+	"create_ore_deposits.tooltip.drill.upgrade.level": "● Drill Level: %1$s/%2$s",
+	"create_ore_deposits.tooltip.drill.upgrade.max": "● Fully Upgraded",
+
 	"create_ore_deposits.ponder.drill.intro.text_1": "This is a Drill;  It drills.",
 	"create_ore_deposits.ponder.drill.intro.text_2": "This is the deposit;  It is what the Drill drills.",
 	"create_ore_deposits.ponder.drill.intro.text_3": "Apply power to the drill.",

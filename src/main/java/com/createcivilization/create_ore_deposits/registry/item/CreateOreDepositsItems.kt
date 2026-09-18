@@ -12,7 +12,7 @@ object CreateOreDepositsItems {
 
 	@JvmField
 	@Suppress("unused")
-	val DIAMOND_DRILL_TIP: ItemEntry<Item> = REGISTRATE.item("diamond_drill_tip", ::Item)
+	val DIAMOND_DRILL_TIP: ItemEntry<DrillTipItem> = REGISTRATE.item("diamond_drill_tip", ::DrillTipItem)
 		.properties { it.durability(20000).stacksTo(1).setNoRepair() }
 		.tag(CreateOreDepositsTags.DRILL_TIP)
 		.tag(CreateOreDepositsTags.DIAMOND_TIP_TIER)
@@ -21,7 +21,7 @@ object CreateOreDepositsItems {
 
 	@JvmField
 	@Suppress("unused")
-	val GOLD_DRILL_TIP: ItemEntry<Item> = REGISTRATE.item("gold_drill_tip", ::Item)
+	val GOLD_DRILL_TIP: ItemEntry<DrillTipItem> = REGISTRATE.item("gold_drill_tip", ::DrillTipItem)
 		.properties { it.durability(8000).stacksTo(1).setNoRepair() }
 		.tag(CreateOreDepositsTags.DRILL_TIP)
 		.tag(CreateOreDepositsTags.GOLD_TIP_TIER)
@@ -30,7 +30,7 @@ object CreateOreDepositsItems {
 
 	@JvmField
 	@Suppress("unused")
-	val STEEL_DRILL_TIP: ItemEntry<Item> = REGISTRATE.item("steel_drill_tip", ::Item)
+	val STEEL_DRILL_TIP: ItemEntry<DrillTipItem> = REGISTRATE.item("steel_drill_tip", ::DrillTipItem)
 		.properties { it.durability(15000).stacksTo(1).setNoRepair() }
 		.tag(CreateOreDepositsTags.DRILL_TIP)
 		.tag(CreateOreDepositsTags.STEEL_TIP_TIER)
@@ -39,7 +39,7 @@ object CreateOreDepositsItems {
 
 	@JvmField
 	@Suppress("unused")
-	val IRON_DRILL_TIP: ItemEntry<Item> = REGISTRATE.item("iron_drill_tip", ::Item)
+	val IRON_DRILL_TIP: ItemEntry<DrillTipItem> = REGISTRATE.item("iron_drill_tip", ::DrillTipItem)
 		.properties { it.durability(5000).stacksTo(1).setNoRepair() }
 		.tag(CreateOreDepositsTags.DRILL_TIP)
 		.tag(CreateOreDepositsTags.IRON_TIP_TIER)

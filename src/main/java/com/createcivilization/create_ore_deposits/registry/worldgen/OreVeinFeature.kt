@@ -1,6 +1,8 @@
 package com.createcivilization.create_ore_deposits.registry.worldgen
 
 import com.createcivilization.create_ore_deposits.config.Config
+import com.createcivilization.create_ore_deposits.mode.WorldDepositMode
+import com.createcivilization.create_ore_deposits.util.logD
 import com.createcivilization.create_ore_deposits.util.logW
 import net.minecraft.core.BlockPos
 import net.minecraft.core.BlockPos.MutableBlockPos
@@ -44,6 +46,10 @@ class OreVeinFeature : Feature<OreVeinConfiguration>(OreVeinConfiguration.CODEC)
 
 	override fun place(context: FeaturePlaceContext<OreVeinConfiguration>): Boolean {
 		val config: OreVeinConfiguration = context.config()
+
+		// Infinite mode gets rid of the vein mechanics
+		if (WorldDepositMode.isInfinite()) return placeSingleBlock(context, config)
+
 		val deposit = OreVeinDeposits.byBlock(config.state.block)
 		val tierConfig = Config.SERVER.ORE_VEINS.byBlock(config.state.block).forTier(config.tier)
 		val random = context.random()
@@ -60,6 +66,37 @@ class OreVeinFeature : Feature<OreVeinConfiguration>(OreVeinConfiguration.CODEC)
 		}
 
 		return placedDeposits > 0
+	}
+
+	private fun placeSingleBlock(
+		context: FeaturePlaceContext<OreVeinConfiguration>,
+		config: OreVeinConfiguration
+	): Boolean {
+		val level = context.level()
+		val origin = context.origin()
+
+		for (verticalOffset in VERTICAL_SEARCH_ORDER) {
+			val candidate = origin.offset(0, verticalOffset, 0)
+			if (level.isOutsideBuildHeight(candidate)) {
+				continue
+			}
+			if (!level.ensureCanWrite(candidate)) {
+				continue
+			}
+
+			val existingState = level.getBlockState(candidate)
+			val target = config.targets.firstOrNull { it.target.test(existingState, context.random()) }
+				?: continue
+			if (target.state.isAir) {
+				continue
+			}
+
+			level.setBlock(candidate, target.state, 2)
+			logD("Infinite deposit placed: ${target.state.block} at $candidate")
+			return true
+		}
+
+		return false
 	}
 
 	private fun resolveClusterOrigins(
@@ -478,6 +515,24 @@ class OreVeinFeature : Feature<OreVeinConfiguration>(OreVeinConfiguration.CODEC)
 	)
 
 	companion object {
+
+		// how far up and down a deposit looks for a replaceable block before giving up on the roll.
+		// Searched outward from the origin, so the deposit stays as close to where it was rolled.
+		private const val VERTICAL_SEARCH_RADIUS = 16
+
+		private val VERTICAL_SEARCH_ORDER: IntArray = buildVerticalSearchOrder(VERTICAL_SEARCH_RADIUS)
+
+		private fun buildVerticalSearchOrder(radius: Int): IntArray {
+			val order = IntArray(radius * 2 + 1)
+			order[0] = 0
+			var index = 1
+			for (distance in 1..radius) {
+				order[index++] = -distance
+				order[index++] = distance
+			}
+			return order
+		}
+
 		private const val DISCARD_CHANCE_ON_AIR_EXPOSURE = 0.0f
 		private const val MAX_LAYER_DISPLACEMENT = 1.75f
 		private const val LAYER_NOISE_FREQUENCY = 0.125f

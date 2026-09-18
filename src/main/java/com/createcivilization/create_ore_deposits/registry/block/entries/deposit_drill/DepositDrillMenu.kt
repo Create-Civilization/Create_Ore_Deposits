@@ -1,6 +1,7 @@
 package com.createcivilization.create_ore_deposits.registry.block.entries.deposit_drill
 
 import com.createcivilization.create_ore_deposits.CreateOreDeposits.REGISTRATE
+import com.createcivilization.create_ore_deposits.mode.WorldDepositMode
 import com.tterrag.registrate.builders.MenuBuilder.ForgeMenuFactory
 import com.tterrag.registrate.builders.MenuBuilder.ScreenFactory
 import com.tterrag.registrate.util.entry.MenuEntry
@@ -14,6 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.Items
 import net.neoforged.neoforge.items.IItemHandler
 import net.neoforged.neoforge.items.ItemStackHandler
 import net.neoforged.neoforge.items.SlotItemHandler
@@ -29,8 +31,9 @@ class DepositDrillMenu(
 	type: MenuType<*>,
 	windowId: Int,
 	private val inventory: Inventory,
-	private val blockPos: BlockPos,
-	private val itemHandler: IItemHandler
+	val blockPos: BlockPos,
+	private val itemHandler: IItemHandler,
+	private val upgradeInput: IItemHandler
 ) : AbstractContainerMenu(type, windowId) {
 
 	init {
@@ -39,6 +42,10 @@ class DepositDrillMenu(
 				addSlot(OutputSlot(itemHandler, column + row * 3, 62 + column * 18, 17 + row * 18))
 			}
 		}
+
+		// The upgrade payment slot, under the Upgrade button.
+		addSlot(UpgradeSlot(upgradeInput, 0, UPGRADE_SLOT_X, UPGRADE_SLOT_Y))
+
 		for (row in 0 until 3) {
 			for (column in 0 until 9) {
 				addSlot(Slot(inventory, column + row * 9 + 9, 8 + column * 18, 84 + row * 18))
@@ -56,12 +63,15 @@ class DepositDrillMenu(
 		val stack: ItemStack = slot.item
 		val original: ItemStack = stack.copy()
 
-		if (index < DRILL_SLOTS) {
-			// out of the drill, into the player
-			if (!moveItemStackTo(stack, DRILL_SLOTS, slots.size, true)) return ItemStack.EMPTY
-		} else {
-			// into the drill. the slots are output only, so there is nothing to move back in
-			if (!moveItemStackTo(stack, 0, DRILL_SLOTS, false)) return ItemStack.EMPTY
+		when {
+			
+			index < PLAYER_SLOTS_START -> {
+				if (!moveItemStackTo(stack, PLAYER_SLOTS_START, slots.size, true)) return ItemStack.EMPTY
+			}
+			
+			stack.`is`(Items.DIAMOND) &&
+				moveItemStackTo(stack, UPGRADE_SLOT_INDEX, UPGRADE_SLOT_INDEX + 1, false) -> Unit
+			else -> return ItemStack.EMPTY
 		}
 
 		if (stack.isEmpty) slot.setByPlayer(ItemStack.EMPTY) else slot.setChanged()
@@ -84,15 +94,48 @@ class DepositDrillMenu(
 		override fun mayPlace(stack: ItemStack): Boolean = false
 	}
 
+	private class UpgradeSlot(itemHandler: IItemHandler, index: Int, x: Int, y: Int) :
+		SlotItemHandler(itemHandler, index, x, y) {
+
+		override fun mayPlace(stack: ItemStack): Boolean =
+			WorldDepositMode.isInfinite() && stack.`is`(Items.DIAMOND)
+	}
+
 	companion object {
 		const val DRILL_SLOTS: Int = 9
+		const val UPGRADE_SLOT_INDEX: Int = DRILL_SLOTS
+		const val PLAYER_SLOTS_START: Int = UPGRADE_SLOT_INDEX + 1
 
-		// server side, the block entity hands over its real inventory
-		fun server(windowId: Int, inventory: Inventory, blockPos: BlockPos, itemHandler: IItemHandler): DepositDrillMenu =
-			DepositDrillMenu(DepositDrillMenus.DEPOSIT_DRILL.get(), windowId, inventory, blockPos, itemHandler)
+		// GUI layout, shared with DepositDrillScreen. Relative to the top left of the 176x166
+		// background, and all in the empty top-right corner so the GUI keeps its size.
+		const val UPGRADE_PANEL_CENTER_X: Int = 145
+		const val UPGRADE_BUTTON_X: Int = 118
+		const val UPGRADE_BUTTON_Y: Int = 30
+		const val UPGRADE_BUTTON_WIDTH: Int = 54
+		const val UPGRADE_BUTTON_HEIGHT: Int = 16
+		const val UPGRADE_SLOT_X: Int = 136
+		const val UPGRADE_SLOT_Y: Int = 50
+		const val UPGRADE_LEVEL_LABEL_Y: Int = 18
+		const val UPGRADE_PRICE_LABEL_Y: Int = 69
 
-		// client side, only the position comes over the wire, so the inventory is looked up on the
-		// block entity the client already has loaded
+		// server side: the block entity hands over its real inventories
+		fun server(
+			windowId: Int,
+			inventory: Inventory,
+			blockPos: BlockPos,
+			itemHandler: IItemHandler,
+			upgradeInput: IItemHandler
+		): DepositDrillMenu = DepositDrillMenu(
+			DepositDrillMenus.DEPOSIT_DRILL.get(),
+			windowId,
+			inventory,
+			blockPos,
+			itemHandler,
+			upgradeInput
+		)
+
+		// client side: only the position comes over the wire, the inventories are looked up on the
+		// block entity the client already has
 		fun client(windowId: Int, inventory: Inventory, buffer: RegistryFriendlyByteBuf?): DepositDrillMenu {
 			val blockPos: BlockPos = buffer?.readBlockPos() ?: BlockPos.ZERO
 			val blockEntity = inventory.player.level().getBlockEntity(blockPos) as? DepositDrillBlockEntity
@@ -101,7 +144,8 @@ class DepositDrillMenu(
 				windowId,
 				inventory,
 				blockPos,
-				blockEntity?.getOutputInventory() ?: ItemStackHandler(DRILL_SLOTS)
+				blockEntity?.getOutputInventory() ?: ItemStackHandler(DRILL_SLOTS),
+				blockEntity?.getUpgradeInputHandler() ?: ItemStackHandler(1)
 			)
 		}
 	}

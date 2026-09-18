@@ -2,6 +2,7 @@ package com.createcivilization.create_ore_deposits.registry.block
 
 import com.createcivilization.create_ore_deposits.CreateOreDeposits.REGISTRATE
 import com.createcivilization.create_ore_deposits.config.Config
+import com.createcivilization.create_ore_deposits.mode.WorldDepositMode
 import com.createcivilization.create_ore_deposits.registry.block.entries.cast.CastBlock
 import com.createcivilization.create_ore_deposits.registry.block.entries.deposit_drill.DepositDrillBlock
 import com.createcivilization.create_ore_deposits.registry.tag.CreateOreDepositsTags
@@ -18,8 +19,12 @@ import net.minecraft.tags.TagKey
 import com.tterrag.registrate.util.entry.BlockEntry
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
+import net.minecraft.core.BlockPos
+import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.ItemLike
 import net.minecraft.world.level.block.RotatedPillarBlock
 import net.minecraft.world.level.block.SoundType
@@ -163,12 +168,13 @@ data object CreateOreDepositsBlocks {
 		isRotatedPillar: Boolean = false,
 		vararg requiredTipTags: TagKey<Block>
 	): BlockEntry<Block> {
+		// DepositBlock/DepositPillarBlock are what let an infinite world make its deposits unminable
 		var builder = REGISTRATE
 			.block(blockName) {
 				if (isRotatedPillar) {
-					RotatedPillarBlock(BlockBehaviour.Properties.ofFullCopy(block))
+					DepositPillarBlock(BlockBehaviour.Properties.ofFullCopy(block))
 				} else {
-					Block(BlockBehaviour.Properties.ofFullCopy(block))
+					DepositBlock(BlockBehaviour.Properties.ofFullCopy(block))
 				}
 			}
 			.simpleItem()
@@ -195,5 +201,35 @@ data object CreateOreDepositsBlocks {
 				)
 			}
 			.register()
+	}
+}
+
+private fun depositsAreUnbreakable(): Boolean =
+	WorldDepositMode.isInfinite() && !Config.SERVER.DEPOSIT_MODE.infiniteDepositsBreakable
+
+// Two classes because the pillar variant has to stay a RotatedPillarBlock for netherite; otherwise identical.
+open class DepositBlock(properties: Properties) : Block(properties) {
+
+	override fun getDestroyProgress(
+		state: BlockState,
+		player: Player,
+		level: BlockGetter,
+		pos: BlockPos
+	): Float {
+		if (depositsAreUnbreakable()) return 0f
+		return super.getDestroyProgress(state, player, level, pos)
+	}
+}
+
+open class DepositPillarBlock(properties: Properties) : RotatedPillarBlock(properties) {
+
+	override fun getDestroyProgress(
+		state: BlockState,
+		player: Player,
+		level: BlockGetter,
+		pos: BlockPos
+	): Float {
+		if (depositsAreUnbreakable()) return 0f
+		return super.getDestroyProgress(state, player, level, pos)
 	}
 }

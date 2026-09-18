@@ -1,6 +1,7 @@
 @file:Suppress("PropertyName")
 package com.createcivilization.create_ore_deposits.config
 
+import com.createcivilization.create_ore_deposits.mode.DepositMode
 import com.createcivilization.create_ore_deposits.registry.block.CreateOreDepositsBlocks
 import com.createcivilization.create_ore_deposits.registry.worldgen.OreVeinTier
 import net.minecraft.core.registries.BuiltInRegistries
@@ -165,16 +166,16 @@ data object Config {
 			@PublishedApi
 			internal val _maxTipWearPerTick: ModConfigSpec.DoubleValue = builder
 				.comment("Base tip durability lost per tick at full overheat, before the overheat boost below.")
-				.defineInRange("maxTipWearPerTick", 0.15, 0.0, 100.0)
+				.defineInRange("maxTipWearPerTick", 0.16, 0.0, 100.0)
 			inline val maxTipWearPerTick: Float get() = _maxTipWearPerTick.get().toFloat()
 
 			@PublishedApi
 			internal val _overheatTipWearBoost: ModConfigSpec.DoubleValue = builder
 				.comment(
 					"Extra tip wear that scales with how deep you are into overheat, so running hot costs more.",
-					"Final wear = maxTipWearPerTick * overheat * (1 + overheat * this). 0.5 -> 1.5x at full overheat."
+					"Final wear = maxTipWearPerTick * overheat * (1 + overheat * this). 1.0 -> 2x at full overheat."
 				)
-				.defineInRange("overheatTipWearBoost", 0.5, 0.0, 100.0) // overheat penalty
+				.defineInRange("overheatTipWearBoost", 1.0, 0.0, 100.0) // overheat penalty
 			inline val overheatTipWearBoost: Float get() = _overheatTipWearBoost.get().toFloat()
 
 			@PublishedApi
@@ -210,6 +211,104 @@ data object Config {
 				.comment("Reserved for the future. No comparator output is emitted for the ship release.")
 				.define("enableComparatorOutput", false)
 			inline val enableComparatorOutput: Boolean get() = _enableComparatorOutput.get()
+		}
+
+		val DEPOSIT_MODE: DepositModeConfig = run {
+			builder.push("deposit_mode")
+			val config = DepositModeConfig(builder)
+			builder.pop()
+			return@run config
+		}
+
+
+ // Which mode a world runs in
+		class DepositModeConfig(builder: ModConfigSpec.Builder) {
+
+			// hidden from a client's config screen
+			@PublishedApi
+			internal val _mode: ModConfigSpec.EnumValue<DepositMode> = builder
+				.comment(
+					"FINITE = the classic mode. Veins are layered blobs and every deposit block is worth a limited number of extraction attempts, then it is gone.",
+					"INFINITE = every deposit generates as a SINGLE block, that block never depletes, and the drill gains an upgrade system.",
+					"",
+					"Only a dedicated server reads this. It decides a world's mode the first time that world loads, and never again.",
+					"Single-player worlds take their mode from the world creation screen, so this value does nothing there.",
+					"Editing this cannot switch an existing world over; it only decides a world that has never loaded."
+				)
+				.worldRestart()
+				.defineEnum("mode", DepositMode.FINITE)
+			inline val mode: DepositMode get() = _mode.get()
+
+			@PublishedApi
+			internal val _infiniteDepositsBreakable: ModConfigSpec.BooleanValue = builder
+				.comment(
+					"Infinite mode only, ignored otherwise.",
+					"false = players cannot mine deposit blocks (explosions and other block destruction still work). Good for servers on finite, hand-built maps.",
+					"true = players may mine them like any other block. Good for infinite worlds where deposits are endless anyway."
+				)
+				.define("infiniteDepositsBreakable", false)
+			inline val infiniteDepositsBreakable: Boolean get() = _infiniteDepositsBreakable.get()
+
+			@PublishedApi
+			internal val _maxDrillLevel: ModConfigSpec.IntValue = builder
+				.comment(
+					"Highest drill level reachable through the drill's upgrade button. 3 is the shipped ceiling.",
+					"There are three upgrade prices and three rate multipliers below, one per level, so this cannot go past 3."
+				)
+				.defineInRange("maxDrillLevel", 3, 0, 3)
+			inline val maxDrillLevel: Int get() = _maxDrillLevel.get()
+
+// Upgrade prices in diamonds, paid from the slot next to the GUI's Upgrade button. a payment per level.
+			@PublishedApi
+			internal val _upgradeCostLevel1: ModConfigSpec.IntValue = builder
+				.comment("Diamonds needed to upgrade a drill from level 0 to level 1 (infinite mode only).")
+				.defineInRange("upgradeCostLevel1", 8, 0, 1024)
+			inline val upgradeCostLevel1: Int get() = _upgradeCostLevel1.get()
+
+			@PublishedApi
+			internal val _upgradeCostLevel2: ModConfigSpec.IntValue = builder
+				.comment("Diamonds needed to upgrade a drill from level 1 to level 2 (infinite mode only).")
+				.defineInRange("upgradeCostLevel2", 16, 0, 1024)
+			inline val upgradeCostLevel2: Int get() = _upgradeCostLevel2.get()
+
+			@PublishedApi
+			internal val _upgradeCostLevel3: ModConfigSpec.IntValue = builder
+				.comment("Diamonds needed to upgrade a drill from level 2 to level 3 (infinite mode only).")
+				.defineInRange("upgradeCostLevel3", 32, 0, 1024)
+			inline val upgradeCostLevel3: Int get() = _upgradeCostLevel3.get()
+
+// Extraction rate multiplier per level, relative to the ore's base infinite-mode rate. Level 0 is always 1x.
+			@PublishedApi
+			internal val _upgradeRateMultiplierLevel1: ModConfigSpec.DoubleValue = builder
+				.comment("Extraction rate multiplier at drill level 1. 2.0 = twice the base rate.")
+				.defineInRange("upgradeRateMultiplierLevel1", 2.0, 1.0, 1000.0)
+			inline val upgradeRateMultiplierLevel1: Float get() = _upgradeRateMultiplierLevel1.get().toFloat()
+
+			@PublishedApi
+			internal val _upgradeRateMultiplierLevel2: ModConfigSpec.DoubleValue = builder
+				.comment("Extraction rate multiplier at drill level 2.")
+				.defineInRange("upgradeRateMultiplierLevel2", 3.0, 1.0, 1000.0)
+			inline val upgradeRateMultiplierLevel2: Float get() = _upgradeRateMultiplierLevel2.get().toFloat()
+
+			@PublishedApi
+			internal val _upgradeRateMultiplierLevel3: ModConfigSpec.DoubleValue = builder
+				.comment("Extraction rate multiplier at drill level 3 (the ceiling).")
+				.defineInRange("upgradeRateMultiplierLevel3", 5.0, 1.0, 1000.0)
+			inline val upgradeRateMultiplierLevel3: Float get() = _upgradeRateMultiplierLevel3.get().toFloat()
+
+			fun upgradeCostForLevel(currentLevel: Int): Int = when (currentLevel) {
+				0 -> upgradeCostLevel1
+				1 -> upgradeCostLevel2
+				2 -> upgradeCostLevel3
+				else -> 0
+			}
+
+			fun rateMultiplierForLevel(level: Int): Float = when (level.coerceAtLeast(0)) {
+				0 -> 1f
+				1 -> upgradeRateMultiplierLevel1
+				2 -> upgradeRateMultiplierLevel2
+				else -> upgradeRateMultiplierLevel3
+			}
 		}
 
 		val ORE_VEINS: OreVeins = run {
@@ -252,16 +351,45 @@ data object Config {
 			val NETHERITE_ORE_DEPOSIT: Deposit = deposit(builder, "netherite_ore_deposit", netheriteDefaults())
 
 			private val DEPOSITS_BY_BLOCK: Map<Block, Deposit> by lazy {
-				mapOf(
-					CreateOreDepositsBlocks.COAL_ORE_DEPOSIT.get() to COAL_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.IRON_ORE_DEPOSIT.get() to IRON_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.GOLD_ORE_DEPOSIT.get() to GOLD_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.COPPER_ORE_DEPOSIT.get() to COPPER_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.LAPIS_ORE_DEPOSIT.get() to LAPIS_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.REDSTONE_ORE_DEPOSIT.get() to REDSTONE_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.QUARTZ_ORE_DEPOSIT.get() to QUARTZ_ORE_DEPOSIT,
-					CreateOreDepositsBlocks.NETHERITE_ORE_DEPOSIT.get() to NETHERITE_ORE_DEPOSIT
+				val byBlock = mutableMapOf<Block, Deposit>()
+				fun family(deposit: Deposit, vararg blocks: Block) {
+					blocks.forEach { byBlock[it] = deposit }
+				}
+
+				family(COAL_ORE_DEPOSIT, CreateOreDepositsBlocks.COAL_ORE_DEPOSIT.get())
+				family(
+					IRON_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.IRON_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_IRON_ORE_DEPOSIT.get()
 				)
+				family(
+					GOLD_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.GOLD_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_GOLD_ORE_DEPOSIT.get()
+				)
+				family(
+					COPPER_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.COPPER_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_COPPER_ORE_DEPOSIT.get()
+				)
+				family(
+					LAPIS_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.LAPIS_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_LAPIS_ORE_DEPOSIT.get()
+				)
+				family(
+					REDSTONE_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.REDSTONE_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_REDSTONE_ORE_DEPOSIT.get()
+				)
+				family(
+					QUARTZ_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.QUARTZ_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_QUARTZ_ORE_DEPOSIT.get()
+				)
+				family(NETHERITE_ORE_DEPOSIT, CreateOreDepositsBlocks.NETHERITE_ORE_DEPOSIT.get())
+
+				byBlock
 			}
 
 // fails loud on purpose, missing a deposit mapping here means someone added an ore block
@@ -282,6 +410,17 @@ data object Config {
 				val MEDIUM: Tier = tier(builder, "medium", defaults.medium)
 				val SMALL: Tier = tier(builder, "small", defaults.small)
 
+// Infinite mode never depletes a vein, so the pacing becomes "how fast does this block give ore out"
+// instead of "how much does this vein hold". 1.0 = same pace as finite mode.
+				@PublishedApi
+				internal val _infiniteRateMultiplier: ModConfigSpec.DoubleValue = builder
+					.comment(
+						"Infinite mode only. Multiplies this ore's extraction rate: 2.0 extracts twice as fast, 0.5 half as fast.",
+						"1.0 keeps the ore at the exact pace it extracts at in finite mode."
+					)
+					.defineInRange("infiniteRateMultiplier", defaults.infiniteRateMultiplier, 0.0, 1000.0)
+				inline val infiniteRateMultiplier: Float get() = _infiniteRateMultiplier.get().toFloat()
+
 				fun forTier(tier: OreVeinTier): Tier = when (tier) {
 					OreVeinTier.LARGE -> LARGE
 					OreVeinTier.MEDIUM -> MEDIUM
@@ -299,7 +438,8 @@ data object Config {
 			data class DepositDefaults(
 				val large: TierDefaults,
 				val medium: TierDefaults,
-				val small: TierDefaults
+				val small: TierDefaults,
+				val infiniteRateMultiplier: Double = 1.0
 			)
 
 // one of these per tier per ore. averageChunksPerCluster is NOT "how far apart deposits are",
@@ -462,7 +602,10 @@ data object Config {
 			private fun netheriteDefaults(): DepositDefaults = DepositDefaults(
 				small = tierDefaults(size = 3, rarity = 30000, y = -64..16, lobes = 1..1, spread = 1),
 				medium = tierDefaults(size = 5, rarity = 60000, y = -64..-4, lobes = 1..1, spread = 1),
-				large = tierDefaults(size = 6, rarity = 120000, y = -64..16, lobes = 1..1, spread = 1)
+				large = tierDefaults(size = 6, rarity = 120000, y = -64..16, lobes = 1..1, spread = 1),
+				// about one ancient debris every 10 hours at the default interval, on top of the
+				// block's own 7% loot chance. Ancient debris wil never feel farmable.
+				infiniteRateMultiplier = 0.0048
 			)
 		}
 	}
