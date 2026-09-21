@@ -216,8 +216,7 @@ open class DepositBlock(properties: Properties) : Block(properties) {
 		level: BlockGetter,
 		pos: BlockPos
 	): Float {
-		if (depositsAreUnbreakable()) return 0f
-		return super.getDestroyProgress(state, player, level, pos)
+		return if (depositsAreUnbreakable()) 0f else super.getDestroyProgress(state, player, level, pos)
 	}
 }
 
@@ -229,7 +228,6 @@ open class DepositPillarBlock(properties: Properties) : RotatedPillarBlock(prope
 		level: BlockGetter,
 		pos: BlockPos
 	): Float {
-		if (depositsAreUnbreakable()) return 0f
-		return super.getDestroyProgress(state, player, level, pos)
+		return if (depositsAreUnbreakable()) 0f else super.getDestroyProgress(state, player, level, pos)
 	}
 }
