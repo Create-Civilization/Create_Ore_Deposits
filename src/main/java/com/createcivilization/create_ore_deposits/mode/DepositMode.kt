@@ -95,7 +95,7 @@ class DepositModeData private constructor(private var mode: DepositMode?) : Save
 
 // The mode the running world actually uses. 
 // Locked on overworld load, cleared on unload, pushed to clients by the server when they join.
-object WorldDepositMode {
+data object WorldDepositMode {
 
 	@Volatile
 	private var lockedMode: DepositMode? = null
