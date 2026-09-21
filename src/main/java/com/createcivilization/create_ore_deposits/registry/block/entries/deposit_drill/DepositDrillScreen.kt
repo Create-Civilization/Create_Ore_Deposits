@@ -75,7 +75,7 @@ class DepositDrillScreen(menu: DepositDrillMenu, inventory: Inventory, title: Co
 			levelText,
 			DepositDrillMenu.UPGRADE_PANEL_CENTER_X - font.width(levelText) / 2,
 			DepositDrillMenu.UPGRADE_LEVEL_LABEL_Y,
-			0x404040,
+			LABEL_COLOR,
 			false
 		)
 
@@ -89,7 +89,7 @@ class DepositDrillScreen(menu: DepositDrillMenu, inventory: Inventory, title: Co
 			priceText,
 			DepositDrillMenu.UPGRADE_PANEL_CENTER_X - font.width(priceText) / 2,
 			DepositDrillMenu.UPGRADE_PRICE_LABEL_Y,
-			0x808080,
+			HINT_COLOR,
 			false
 		)
 	}
@@ -118,5 +118,11 @@ class DepositDrillScreen(menu: DepositDrillMenu, inventory: Inventory, title: Co
 			ResourceLocation.withDefaultNamespace("textures/gui/container/dispenser.png")
 
 		private val SLOT_TEXTURE: ResourceLocation = AbstractContainerScreen.INVENTORY_LOCATION
+
+		// matches the title and inventory labels vanilla draws
+		private const val LABEL_COLOR: Int = 0x404040
+
+		// dimmer, for the price under the button
+		private const val HINT_COLOR: Int = 0x808080
 	}
 }
