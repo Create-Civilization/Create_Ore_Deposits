@@ -96,47 +96,61 @@ data object CreateOreDepositsBlocks {
 
 	val COAL_ORE_DEPOSIT: BlockEntry<Block> = registerDeposit(
 		"coal_ore_deposit", Blocks.COAL_ORE, CreateOreDepositsItems.UNREFINED_COAL_ORE,
-		3f, 0.60f, 1) // bulk fuel, three rolls; one block for both stone and deepslate levels
+		3f, 0.60f, 1
+	) // bulk fuel, three rolls; one block for both stone and deepslate levels
 	val IRON_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"iron_ore_deposit", Blocks.IRON_ORE, CreateOreDepositsItems.UNREFINED_IRON_ORE,
-		0.75f, 2) // core metal, two each
+		0.75f, 2
+	) // core metal, two each
 	val DEEPSLATE_IRON_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"deepslate_iron_ore_deposit", Blocks.DEEPSLATE_IRON_ORE, CreateOreDepositsItems.UNREFINED_IRON_ORE,
-		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) // same yield as iron, one tier up
+		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // same yield as iron, one tier up
 	val COPPER_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"copper_ore_deposit", Blocks.COPPER_ORE, CreateOreDepositsItems.UNREFINED_COPPER_ORE,
-		0.70f, 2) // early metal, two each
+		0.70f, 2
+	) // early metal, two each
 	val DEEPSLATE_COPPER_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"deepslate_copper_ore_deposit", Blocks.DEEPSLATE_COPPER_ORE, CreateOreDepositsItems.UNREFINED_COPPER_ORE,
-		0.70f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) // same yield as copper, one tier up
+		0.70f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // same yield as copper, one tier up
 	val QUARTZ_ORE_DEPOSIT: BlockEntry<Block> = registerDeposit(
 		"quartz_ore_deposit", Blocks.NETHER_QUARTZ_ORE, CreateOreDepositsItems.UNREFINED_QUARTZ_ORE,
-		1f, 0.50f, 2) // utility, two each
+		1f, 0.50f, 2
+	) // utility, two each
 // vanilla has no deepslate quartz, so plain deepslate is the closest stand-in for its twin
 	val DEEPSLATE_QUARTZ_ORE_DEPOSIT: BlockEntry<Block> = registerDeposit(
 		"deepslate_quartz_ore_deposit", Blocks.DEEPSLATE, CreateOreDepositsItems.UNREFINED_QUARTZ_ORE,
-		1f, 0.50f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) // same yield as quartz, one tier up
+		1f, 0.50f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // same yield as quartz, one tier up
 	val LAPIS_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"lapis_ore_deposit", Blocks.LAPIS_ORE, CreateOreDepositsItems.UNREFINED_LAPIS_ORE,
-		0.65f, 1) // utility, single
+		0.65f, 1
+	) // utility, single
 	val DEEPSLATE_LAPIS_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"deepslate_lapis_ore_deposit", Blocks.DEEPSLATE_LAPIS_ORE, CreateOreDepositsItems.UNREFINED_LAPIS_ORE,
-		0.65f, 1, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) 
+		0.65f, 1, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	)
 	val REDSTONE_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"redstone_ore_deposit", Blocks.IRON_ORE, Items.REDSTONE,
-		0.75f, 2) // plain dust for now, no processing branch yet
+		0.75f, 2
+	) // plain dust for now, no processing branch yet
 	val DEEPSLATE_REDSTONE_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"deepslate_redstone_ore_deposit", Blocks.DEEPSLATE_IRON_ORE, Items.REDSTONE,
-		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) // same yield as redstone, one tier up
+		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // same yield as redstone, one tier up
 	val GOLD_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"gold_ore_deposit", Blocks.GOLD_ORE, CreateOreDepositsItems.UNREFINED_GOLD_ORE,
-		0.50f, 1, false, CreateOreDepositsTags.NEEDS_GOLD_TIP) // tier 2 metal
+		0.50f, 1, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // tier 2 metal
 	val DEEPSLATE_GOLD_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"deepslate_gold_ore_deposit", Blocks.DEEPSLATE_GOLD_ORE, CreateOreDepositsItems.UNREFINED_GOLD_ORE,
-		0.50f, 1, false, CreateOreDepositsTags.NEEDS_STEEL_TIP) // same yield as gold, steel tip only gains deepslate
+		0.50f, 1, false, CreateOreDepositsTags.NEEDS_STEEL_TIP
+	) // same yield as gold, steel tip only gains deepslate
 	val NETHERITE_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"netherite_ore_deposit", Blocks.ANCIENT_DEBRIS, Items.ANCIENT_DEBRIS,
-		0.07f, 1, true, CreateOreDepositsTags.NEEDS_DIAMOND_TIP)
+		0.07f, 1, true, CreateOreDepositsTags.NEEDS_DIAMOND_TIP
+	)
 //	val ZINC_ORE_DEPOSIT: BlockEntry<Block> = registerDeposit("zinc_ore_deposit", AllBlocks.ZINC_ORE.get(), CreateOreDepositsItems.UNREFINED_ZINC)
 
 	private fun registerCast(blockName: String): BlockEntry<CastBlock> = REGISTRATE.block(blockName, ::CastBlock)
