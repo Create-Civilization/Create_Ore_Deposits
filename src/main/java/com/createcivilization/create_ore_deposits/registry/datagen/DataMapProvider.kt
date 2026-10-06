@@ -43,6 +43,8 @@ class DataMapProvider(
 			.add(CreateOreDepositsBlocks.DEEPSLATE_LAPIS_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 1.6f, 2), false) // lapis' deepslate twin, one tier up
 			.add(CreateOreDepositsBlocks.REDSTONE_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 1.4f, 1), false) // utility, plain dust loot for now
 			.add(CreateOreDepositsBlocks.DEEPSLATE_REDSTONE_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 1.4f, 2), false) // redstone's deepslate twin, one tier up
+			.add(CreateOreDepositsBlocks.ZINC_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 1.4f, 1), false) // mirrors redstone, drops Create's raw zinc
+			.add(CreateOreDepositsBlocks.DEEPSLATE_ZINC_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 1.4f, 2), false) // zinc's deepslate twin, one tier up
 			.add(CreateOreDepositsBlocks.GOLD_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 2.6f, 2), false) // tier 2 metal
 			.add(CreateOreDepositsBlocks.DEEPSLATE_GOLD_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(6, 2.6f, 3), false) // gold's deepslate twin, the steel tip's only job
 			.add(CreateOreDepositsBlocks.NETHERITE_ORE_DEPOSIT, CreateOreDepositsDataMaps.DepositData(12, 5.0f, 4), false) // endgame

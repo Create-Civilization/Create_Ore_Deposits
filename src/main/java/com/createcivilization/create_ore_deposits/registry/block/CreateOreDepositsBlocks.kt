@@ -7,6 +7,7 @@ import com.createcivilization.create_ore_deposits.registry.block.entries.cast.Ca
 import com.createcivilization.create_ore_deposits.registry.block.entries.deposit_drill.DepositDrillBlock
 import com.createcivilization.create_ore_deposits.registry.tag.CreateOreDepositsTags
 import com.createcivilization.create_ore_deposits.registry.item.CreateOreDepositsItems
+import com.simibubi.create.AllItems
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour.movementBehaviour
 import com.simibubi.create.api.stress.BlockStressValues
 import com.simibubi.create.content.kinetics.drill.DrillMovementBehaviour
@@ -139,6 +140,14 @@ data object CreateOreDepositsBlocks {
 		"deepslate_redstone_ore_deposit", Blocks.DEEPSLATE_IRON_ORE, Items.REDSTONE,
 		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
 	) // same yield as redstone, one tier up
+	val ZINC_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
+		"zinc_ore_deposit", Blocks.IRON_ORE, AllItems.RAW_ZINC,
+		0.75f, 2
+	) // TODO: no precessing branch yet
+	val DEEPSLATE_ZINC_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
+		"deepslate_zinc_ore_deposit", Blocks.DEEPSLATE_IRON_ORE, AllItems.RAW_ZINC,
+		0.75f, 2, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
+	) // same yield as zinc, one tier up
 	val GOLD_ORE_DEPOSIT: BlockEntry<Block> = registerDepositSingleRoll(
 		"gold_ore_deposit", Blocks.GOLD_ORE, CreateOreDepositsItems.UNREFINED_GOLD_ORE,
 		0.50f, 1, false, CreateOreDepositsTags.NEEDS_GOLD_TIP
@@ -151,7 +160,6 @@ data object CreateOreDepositsBlocks {
 		"netherite_ore_deposit", Blocks.ANCIENT_DEBRIS, Items.ANCIENT_DEBRIS,
 		0.07f, 1, true, CreateOreDepositsTags.NEEDS_DIAMOND_TIP
 	)
-//	val ZINC_ORE_DEPOSIT: BlockEntry<Block> = registerDeposit("zinc_ore_deposit", AllBlocks.ZINC_ORE.get(), CreateOreDepositsItems.UNREFINED_ZINC)
 
 	private fun registerCast(blockName: String): BlockEntry<CastBlock> = REGISTRATE.block(blockName, ::CastBlock)
 		.initialProperties { Blocks.WHITE_WOOL }

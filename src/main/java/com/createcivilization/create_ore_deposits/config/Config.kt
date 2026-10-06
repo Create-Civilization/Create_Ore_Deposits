@@ -347,6 +347,7 @@ data object Config {
 			val COPPER_ORE_DEPOSIT: Deposit = deposit(builder, "copper_ore_deposit", copperDefaults())
 			val LAPIS_ORE_DEPOSIT: Deposit = deposit(builder, "lapis_ore_deposit", lapisDefaults())
 			val REDSTONE_ORE_DEPOSIT: Deposit = deposit(builder, "redstone_ore_deposit", redstoneDefaults())
+			val ZINC_ORE_DEPOSIT: Deposit = deposit(builder, "zinc_ore_deposit", zincDefaults())
 			val QUARTZ_ORE_DEPOSIT: Deposit = deposit(builder, "quartz_ore_deposit", quartzDefaults())
 			val NETHERITE_ORE_DEPOSIT: Deposit = deposit(builder, "netherite_ore_deposit", netheriteDefaults())
 
@@ -381,6 +382,11 @@ data object Config {
 					REDSTONE_ORE_DEPOSIT,
 					CreateOreDepositsBlocks.REDSTONE_ORE_DEPOSIT.get(),
 					CreateOreDepositsBlocks.DEEPSLATE_REDSTONE_ORE_DEPOSIT.get()
+				)
+				family(
+					ZINC_ORE_DEPOSIT,
+					CreateOreDepositsBlocks.ZINC_ORE_DEPOSIT.get(),
+					CreateOreDepositsBlocks.DEEPSLATE_ZINC_ORE_DEPOSIT.get()
 				)
 				family(
 					QUARTZ_ORE_DEPOSIT,
@@ -592,6 +598,12 @@ data object Config {
 				medium = tierDefaults(size = 10, rarity = 5000, y = -64..15, lobes = 3..5, spread = 2),
 				large = tierDefaults(size = 12, rarity = 7500, y = -64..15, lobes = 6..9, spread = 2)
 			)
+
+			private fun zincDefaults(): DepositDefaults = DepositDefaults(
+				small = tierDefaults(size = 8, rarity = 2500, y = -64..15, lobes = 1..2, spread = 1),
+				medium = tierDefaults(size = 10, rarity = 5000, y = -64..15, lobes = 3..5, spread = 2),
+				large = tierDefaults(size = 12, rarity = 7500, y = -64..15, lobes = 6..9, spread = 2)
+		)
 
 			private fun goldDefaults(): DepositDefaults = DepositDefaults(
 				small = tierDefaults(size = 5, rarity = 5000, y = -64..-48, lobes = 1..2, spread = 1),

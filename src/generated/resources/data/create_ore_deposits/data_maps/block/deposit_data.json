@@ -38,6 +38,11 @@
       "max_attempts": 6,
       "required_tier": 2
     },
+    "create_ore_deposits:deepslate_zinc_ore_deposit": {
+      "hardness": 1.4,
+      "max_attempts": 6,
+      "required_tier": 2
+    },
     "create_ore_deposits:gold_ore_deposit": {
       "hardness": 2.6,
       "max_attempts": 6,
@@ -61,6 +66,10 @@
       "max_attempts": 6
     },
     "create_ore_deposits:redstone_ore_deposit": {
+      "hardness": 1.4,
+      "max_attempts": 6
+    },
+    "create_ore_deposits:zinc_ore_deposit": {
       "hardness": 1.4,
       "max_attempts": 6
     }

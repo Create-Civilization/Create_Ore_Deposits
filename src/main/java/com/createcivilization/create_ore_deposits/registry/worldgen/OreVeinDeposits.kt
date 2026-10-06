@@ -55,6 +55,11 @@ data object OreVeinDeposits {
 	)
 
 	@JvmField
+	val ZINC_ORE_DEPOSIT: DepositVeinDefinition = deposit(
+		"zinc_ore_deposit", CreateOreDepositsBlocks.ZINC_ORE_DEPOSIT, CreateOreDepositsBlocks.DEEPSLATE_ZINC_ORE_DEPOSIT
+	)
+
+	@JvmField
 	val QUARTZ_ORE_DEPOSIT: DepositVeinDefinition = deposit(
 		"quartz_ore_deposit", CreateOreDepositsBlocks.QUARTZ_ORE_DEPOSIT, CreateOreDepositsBlocks.DEEPSLATE_QUARTZ_ORE_DEPOSIT
 	)
@@ -69,6 +74,7 @@ data object OreVeinDeposits {
 		COPPER_ORE_DEPOSIT,
 		LAPIS_ORE_DEPOSIT,
 		REDSTONE_ORE_DEPOSIT,
+		ZINC_ORE_DEPOSIT,
 		QUARTZ_ORE_DEPOSIT,
 		NETHERITE_ORE_DEPOSIT
 	)
