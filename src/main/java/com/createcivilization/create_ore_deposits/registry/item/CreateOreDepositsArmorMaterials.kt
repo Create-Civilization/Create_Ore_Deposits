@@ -1,7 +1,8 @@
 package com.createcivilization.create_ore_deposits.registry.item
 
+import com.createcivilization.create_ore_deposits.util.asResource
+
 import net.minecraft.core.Holder
-import net.minecraft.resources.ResourceLocation
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.item.ArmorItem
 import net.minecraft.world.item.ArmorMaterial
@@ -26,7 +27,7 @@ data object CreateOreDepositsArmorMaterials {
 			9,
 			SoundEvents.ARMOR_EQUIP_DIAMOND,
 			{ Ingredient.of(CreateOreDepositsItems.STEEL_INGOT.get()) },
-			listOf(ArmorMaterial.Layer(ResourceLocation.withDefaultNamespace("netherite"))),
+			listOf(ArmorMaterial.Layer("steel".asResource())),
 			1.5f,
 			0.0f
 		)
