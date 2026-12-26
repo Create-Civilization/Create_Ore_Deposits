@@ -1,0 +1,16 @@
+{
+	"type": "create:cutting",
+	"ingredients": [
+		{
+			"item": "create_ore_deposits:casted_netherite"
+		}
+	],
+	"results": [
+		{
+			"id": "create_ore_deposits:unrefined_netherite"
+		},
+		{
+			"id": "create_ore_deposits:cast"
+		}
+	]
+}

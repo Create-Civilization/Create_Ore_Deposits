@@ -1,6 +1,7 @@
 package com.createcivilization.create_ore_deposits.registry.worldgen
 
 import com.createcivilization.create_ore_deposits.config.Config
+import com.createcivilization.create_ore_deposits.mode.WorldDepositMode
 import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import net.minecraft.core.BlockPos
@@ -142,6 +143,13 @@ class OreVeinPlacementModifier(
 			)
 		}
 
+		private val INFINITE_MODE_TIER: OreVeinTier = OreVeinTier.SMALL
+
+		private fun infiniteMode(): Boolean = WorldDepositMode.isInfinite()
+
+		private fun candidateTiers(): List<OreVeinTier> =
+			if (infiniteMode()) listOf(INFINITE_MODE_TIER) else OreVeinTier.entries
+
 		private data class ReservedCandidate(
 			val block: Block,
 			val blockHash: Long,
@@ -167,7 +175,8 @@ class OreVeinPlacementModifier(
 			val minGenY: Int,
 			val maxGenY: Int,
 			val targetDepositsKey: Long,
-			val useFamilyGate: Boolean
+			val useFamilyGate: Boolean,
+			val infiniteMode: Boolean
 		)
 
 		private sealed interface CachedWinner {
@@ -249,7 +258,8 @@ class OreVeinPlacementModifier(
 				minGenY = minGenY,
 				maxGenY = maxGenY,
 				targetDepositsKey = targetDepositsCacheKey(targetDeposits),
-				useFamilyGate = useFamilyGate
+				useFamilyGate = useFamilyGate,
+				infiniteMode = infiniteMode()
 			)
 
 			val cached = REGION_WINNER_CACHE[cacheKey]
@@ -284,7 +294,7 @@ class OreVeinPlacementModifier(
 		): Candidate? = targetDeposits.asSequence()
 			.flatMap { deposit ->
 				val depositBlock = deposit.block.get()
-				OreVeinTier.entries.asSequence().mapNotNull { candidateTier ->
+				candidateTiers().asSequence().mapNotNull { candidateTier ->
 					val tierConfig = Config.SERVER.ORE_VEINS.byBlock(depositBlock).forTier(candidateTier)
 					val origin = candidateOrigin(worldSeed, regionX, regionZ, minGenY, maxGenY, deposit.blockHash, candidateTier, tierConfig)
 						?: return@mapNotNull null
@@ -309,7 +319,7 @@ class OreVeinPlacementModifier(
 		): Candidate? {
 			val allCandidates = targetDeposits.flatMap { deposit ->
 				val depositBlock = deposit.block.get()
-				OreVeinTier.entries.map { candidateTier ->
+				candidateTiers().map { candidateTier ->
 					ReservedCandidate(depositBlock, deposit.blockHash, candidateTier)
 				}
 			}

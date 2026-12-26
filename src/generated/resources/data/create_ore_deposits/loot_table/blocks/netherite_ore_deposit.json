@@ -8,11 +8,18 @@
           "type": "minecraft:item",
           "conditions": [
             {
-              "chance": 1.0,
+              "chance": 0.07,
               "condition": "minecraft:random_chance"
             }
           ],
-          "name": "create_ore_deposits:unrefined_netherite_ore"
+          "functions": [
+            {
+              "add": false,
+              "count": 1.0,
+              "function": "minecraft:set_count"
+            }
+          ],
+          "name": "minecraft:ancient_debris"
         }
       ],
       "rolls": 1.0
